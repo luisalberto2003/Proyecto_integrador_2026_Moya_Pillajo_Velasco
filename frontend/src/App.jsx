@@ -23,6 +23,7 @@ export default function App() {
 
   // --- ESTADOS GLOBALES DEL HUERTO ---
   const [plants, setPlants] = useState([]);
+  const [catalogPlants, setCatalogPlants] = useState([]);
   const [activeTab, setActiveTab] = useState('huerto');
   const [searchTerm, setSearchTerm] = useState('');
   const [showModal, setShowModal] = useState(false);
@@ -33,6 +34,7 @@ export default function App() {
   const [editingId, setEditingId] = useState(null);
 
   const [newPlant, setNewPlant] = useState({
+    catalogName: '',
     name: '',
     type: 'Aromática'
   });
@@ -97,6 +99,25 @@ export default function App() {
     }
   };
 
+  // --- CARGAR CATÁLOGO DE PLANTAS ---
+  const loadCatalog = async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/plants`);
+      const data = await res.json();
+
+      if (!Array.isArray(data)) {
+        console.error("El catálogo no devolvió un array:", data);
+        setCatalogPlants([]);
+        return;
+      }
+
+      setCatalogPlants(data);
+    } catch (err) {
+      console.error("Error cargando catálogo:", err);
+      setCatalogPlants([]);
+    }
+  };
+
   // --- MANEJADORES DE AUTH ---
   const handleLogin = async (userData) => {
     if (!userData || !userData.id) {
@@ -109,12 +130,14 @@ export default function App() {
     localStorage.setItem('huertoup_session', JSON.stringify(userData));
 
     await loadPlants(userData.id);
+    await loadCatalog();
   };
 
   const handleLogout = () => {
     setIsAuthenticated(false);
     setUser(null);
     setPlants([]);
+    setCatalogPlants([]);
     localStorage.removeItem('huertoup_session');
   };
 
@@ -128,8 +151,8 @@ export default function App() {
     }
 
     const errors = { name: '', type: '' };
-    if (!newPlant.name.trim()) {
-      errors.name = 'Escribe un nombre para la planta.';
+    if (!newPlant.catalogName.trim()) {
+      errors.name = 'Selecciona una planta del catálogo.';
     }
     if (!newPlant.type) {
       errors.type = 'Selecciona un tipo de planta.';
@@ -142,7 +165,7 @@ export default function App() {
     if (isEditing && editingId) {
       setPlants(plants.map(p =>
         p.id === editingId
-          ? { ...p, name: newPlant.name.trim(), displayName: newPlant.name.trim(), type: newPlant.type }
+          ? { ...p, name: newPlant.name.trim(), displayName: newPlant.name.trim() || p.displayName, type: newPlant.type }
           : p
       ));
     } else {
@@ -154,8 +177,8 @@ export default function App() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             user_id: user.id,
-            common_name: newPlant.name.trim(),
-            nickname: newPlant.name.trim()
+            common_name: newPlant.catalogName.trim(),
+            nickname: newPlant.name.trim() || null
           })
         });
 
@@ -188,7 +211,7 @@ export default function App() {
     }
 
     setShowModal(false);
-    setNewPlant({ name: '', type: 'Aromática' });
+    setNewPlant({ catalogName: '', name: '', type: 'Aromática' });
     setFormErrors({ name: '', type: '' });
     setIsEditing(false);
     setEditingId(null);
@@ -234,7 +257,7 @@ export default function App() {
   const handleEditPlant = (plant) => {
     setIsEditing(true);
     setEditingId(plant.id);
-    setNewPlant({ name: plant.name || '', type: plant.type || 'Aromática' });
+    setNewPlant({ catalogName: plant.common_name || '', name: plant.name || '', type: plant.type || 'Aromática' });
     setFormErrors({ name: '', type: '' });
     setShowModal(true);
   };
@@ -289,7 +312,7 @@ export default function App() {
                   onClick={() => {
                     setIsEditing(false);
                     setEditingId(null);
-                    setNewPlant({ name: item.name, type: item.type });
+                    setNewPlant({ catalogName: item.name, name: item.name, type: item.type });
                     setFormErrors({ name: '', type: '' });
                     setShowModal(true);
                   }}
@@ -346,13 +369,29 @@ export default function App() {
 
             <form onSubmit={handleSavePlant} className="space-y-6">
               <FormField
-                label="Nombre de la planta"
+                label="Apodo (opcional)"
                 placeholder="Ej: Tomate Cherry"
                 value={newPlant.name}
                 onChange={(e) => setNewPlant({ ...newPlant, name: e.target.value })}
-                error={formErrors.name}
-                required
               />
+
+              <div className="flex flex-col gap-2">
+                <label className="text-[10px] font-black uppercase text-slate-500 ml-1">Planta del catálogo</label>
+                <select
+                  className="w-full p-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-green-500 outline-none transition-all"
+                  value={newPlant.catalogName}
+                  onChange={(e) => setNewPlant({ ...newPlant, catalogName: e.target.value })}
+                  required
+                >
+                  <option value="" disabled>Selecciona una planta</option>
+                  {catalogPlants.map((p) => (
+                    <option key={p.id} value={p.common_name}>{p.common_name}</option>
+                  ))}
+                </select>
+                {formErrors.name && (
+                  <p className="text-xs text-red-500 ml-1">{formErrors.name}</p>
+                )}
+              </div>
 
               <div className="flex flex-col gap-2">
                 <label className="text-[10px] font-black uppercase text-slate-500 ml-1">Categoría</label>

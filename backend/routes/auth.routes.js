@@ -45,7 +45,12 @@ router.post("/login", async (req, res) => {
 
     const user = result.rows[0];
 
-    if (user.password !== password) {
+    const match = await pool.query(
+      "SELECT crypt($1, $2) = $2 AS ok",
+      [password, user.password]
+    );
+
+    if (!match.rows[0]?.ok) {
       return res.status(400).json({ error: "Clave incorrecta" });
     }
 
