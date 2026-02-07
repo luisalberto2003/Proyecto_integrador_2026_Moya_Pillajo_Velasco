@@ -242,14 +242,20 @@ export default function App() {
   const handleDelete = async (id) => {
     if (window.confirm("¿Seguro que quieres eliminar esta planta?")) {
       try {
-        await fetch(`${API_URL}/api/user-plants/${id}`, {
+        const res = await fetch(`${API_URL}/api/user-plants/${id}`, {
           method: 'DELETE',
         });
-        setPlants(plants.filter(p => p.id !== id));
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'No se pudo eliminar la planta');
+        }
         if (selectedPlant?.id === id) setSelectedPlant(null);
+        if (user?.id) {
+          await loadPlants(user.id);
+        }
       } catch (err) {
         console.error("Error eliminando planta:", err);
-        alert("No se pudo eliminar la planta");
+        alert(err.message || "No se pudo eliminar la planta");
       }
     }
   };

@@ -33,22 +33,24 @@ export const PlantCard = ({ plant, onWater, onDelete, onSelect, onEdit }) => {
             }}
             className="!p-2 text-slate-300 hover:text-slate-600"
           />
-          <BaseButton 
-            variant="ghost" 
-            size="sm" 
-            icon={Trash2} 
-            onClick={(e) => {
-              e.stopPropagation(); // Evita que se dispare el onSelect del contenedor
-              onDelete(plant.id);
-            }}
-            className="!p-2 text-slate-300 hover:text-red-500"
-          />
         </div>
       </div>
 
-      <h3 className="text-2xl font-bold text-blue-800 mb-2 leading-tight">
-        {plant.displayName}
-      </h3>
+      <div className="flex items-start justify-between gap-3 mb-2">
+        <h3 className="text-2xl font-bold text-blue-800 leading-tight">
+          {plant.displayName}
+        </h3>
+        <BaseButton 
+          variant="ghost" 
+          size="sm" 
+          icon={Trash2} 
+          onClick={(e) => {
+            e.stopPropagation(); // Evita que se dispare el onSelect del contenedor
+            onDelete(plant.id);
+          }}
+          className="!p-2 text-slate-300 hover:text-red-500"
+        />
+      </div>
       
       <div className="flex items-center gap-1.5 text-slate-400 mb-6">
         <Calendar size={14} />

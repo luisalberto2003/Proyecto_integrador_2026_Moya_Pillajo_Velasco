@@ -104,8 +104,16 @@ router.post("/", async (req, res) => {
 // Eliminar planta
 router.delete("/:id", async (req, res) => {
   try {
-    await pool.query("DELETE FROM user_plants WHERE id = $1", [req.params.id]);
-    res.json({ ok: true });
+    const result = await pool.query(
+      "DELETE FROM user_plants WHERE id = $1 RETURNING id",
+      [req.params.id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: "Planta no encontrada" });
+    }
+
+    res.json({ ok: true, id: result.rows[0].id });
   } catch (error) {
     console.error("ERROR EN DELETE /user-plants:", error);
     res.status(500).json({ 
